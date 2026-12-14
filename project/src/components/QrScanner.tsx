@@ -73,20 +73,55 @@ export default function QrScanner() {
       }
       const scanner = new Html5Qrcode(SCANNER_REGION_ID, { verbose: false });
       scannerRef.current = scanner;
-      await scanner.start(
-        { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 230, height: 230 } },
-        (decoded) => handleScan(decoded),
-        () => undefined
-      );
+
+      const config = { fps: 10, qrbox: { width: 230, height: 230 } };
+      let started = false;
+
+      try {
+        const cameras = await Html5Qrcode.getCameras();
+        if (cameras && cameras.length > 0) {
+          const backCam = cameras.find((c) => /back|rear|environment/i.test(c.label));
+          const cameraId = backCam ? backCam.id : cameras[0].id;
+          await scanner.start(cameraId, config, (decoded) => handleScan(decoded), () => undefined);
+          started = true;
+        }
+      } catch {
+        // Fall through to facingMode constraints
+      }
+
+      if (!started) {
+        try {
+          await scanner.start(
+            { facingMode: 'environment' },
+            config,
+            (decoded) => handleScan(decoded),
+            () => undefined
+          );
+        } catch {
+          await scanner.start(
+            { facingMode: 'user' },
+            config,
+            (decoded) => handleScan(decoded),
+            () => undefined
+          );
+        }
+      }
+
       setCameraState('scanning');
-    } catch {
+    } catch (err) {
       await cleanupScanner(scannerRef.current);
       scannerRef.current = null;
       setCameraState('error');
-      setCameraError(
-        'Camera could not be started. Grant camera permission, or use manual code entry below.'
-      );
+      const msg = err instanceof Error ? err.message : '';
+      if (/NotFoundError|Requested device not found|no camera/i.test(msg)) {
+        setCameraError('No camera device was found. Use manual code entry below.');
+      } else if (/NotAllowedError|Permission/i.test(msg)) {
+        setCameraError('Camera permission was denied. Allow camera access in your browser, or use manual code entry below.');
+      } else {
+        setCameraError(
+          'Camera could not be started (it may be in use by another app or require HTTPS/localhost). Use manual code entry below.'
+        );
+      }
     }
   };
 

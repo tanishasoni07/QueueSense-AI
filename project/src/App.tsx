@@ -1,18 +1,20 @@
 import { useState } from 'react';
-import { GraduationCap, Map, ScanLine, BarChart3, Radar } from 'lucide-react';
+import { GraduationCap, Map, ScanLine, QrCode, BarChart3, Radar } from 'lucide-react';
 import { CrowdProvider } from '@/lib/CrowdContext';
 import { useCrowd } from '@/lib/useCrowd';
 import TwinView from '@/components/TwinView';
 import QrScanner from '@/components/QrScanner';
+import QrGenerator from '@/components/QrGenerator';
 import DataDisclaimer from '@/components/DataDisclaimer';
 import { StatCards, BuildingDistribution, FloorActivity } from '@/components/dashboard/StatCards';
 import { HourlyHistoryChart, WeeklyHistoryChart, ForecastChart } from '@/components/dashboard/Charts';
 
-type Tab = 'twin' | 'scan' | 'analytics';
+type Tab = 'twin' | 'scan' | 'generate' | 'analytics';
 
 const TABS: { id: Tab; label: string; icon: typeof Map }[] = [
   { id: 'twin', label: 'Digital Twin', icon: Map },
   { id: 'scan', label: 'QR Check-in', icon: ScanLine },
+  { id: 'generate', label: 'QR Generator', icon: QrCode },
   { id: 'analytics', label: 'Dashboard & Forecast', icon: BarChart3 },
 ];
 
@@ -81,6 +83,12 @@ function Shell() {
         {tab === 'scan' && (
           <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_1fr]">
             <QrScanner />
+            <DataDisclaimer />
+          </div>
+        )}
+        {tab === 'generate' && (
+          <div className="space-y-6">
+            <QrGenerator />
             <DataDisclaimer />
           </div>
         )}
